@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Confirmación | XV María José</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;
+font-family:Georgia,serif;
+background:linear-gradient(180deg,#081f4d,#143a82);
+min-height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+padding:20px;
+}
+.card{
+background:#fff;
+max-width:460px;
+width:100%;
+border-radius:22px;
+padding:35px;
+text-align:center;
+border:4px solid #c8a54b;
+box-shadow:0 15px 40px rgba(0,0,0,.35);
+animation:fade .6s ease;
+}
+@keyframes fade{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+h1{font-size:52px;margin:0}
+h2{color:#081f4d;margin:10px 0}
+p{color:#555;line-height:1.5}
+input,button{
+width:100%;
+padding:14px;
+border-radius:12px;
+font-size:16px;
+margin-top:15px;
+}
+input{border:2px solid #c8a54b}
+button{
+background:#c8a54b;color:#fff;border:none;cursor:pointer;
+transition:.2s;
+}
+button:hover{transform:scale(1.02)}
+#resultado{margin-top:20px}
+.ok{color:#0a7b2d}
+.err{color:#b00020}
+</style>
+</head>
+<body>
+<div class="card">
+<h1>👑</h1>
+<h2>XV María José</h2>
+<p>Será un honor compartir esta noche tan especial contigo.</p>
+<p>Escribe el nombre con el que recibiste tu invitación.</p>
+
+<input id="nombre" placeholder="Ej. FAMILIA JIMÉNEZ">
+<button onclick="buscar()">Consultar invitación</button>
+
+<div id="resultado"></div>
+</div>
+
+<script>
+const {createClient}=supabase;
+const client=createClient(
+"https://jmnpeokzxyomzlrzpipy.supabase.co",
+"sb_publishable_Zb6xn6aFj-tcusPyZrdOfw_ecz-PSEi"
+);
+
+let nombreActual="";
+let cupos=0;
+
+async function buscar(){
+const r=document.getElementById("resultado");
+const nombre=document.getElementById("nombre").value.trim().toUpperCase();
+
+if(!nombre){
+r.innerHTML='<p class="err">Por favor escribe tu nombre.</p>';
+return;
+}
+
+r.innerHTML="<p>🔎 Buscando invitación...</p>";
+
+const {data,error}=await client
+.from("INVITADOS")
+.select("*")
+.eq("NOMBRE",nombre)
+.single();
+
+if(error||!data){
+r.innerHTML='<p class="err">No encontramos una invitación con ese nombre.</p>';
+return;
+}
+
+nombreActual=data.NOMBRE;
+cupos=data.CUPOS;
+
+if(data.CONFIRMA){
+r.innerHTML=`<h3>💙 ${data.NOMBRE}</h3>
+<p>Esta invitación ya fue confirmada.</p>`;
+return;
+}
+
+r.innerHTML=`
+<h3>¡Bienvenidos!</h3>
+<h2>${data.NOMBRE}</h2>
+<p><strong>Esta invitación incluye un total de ${data.CUPOS} asistentes, incluyéndote a ti.</strong></p>
+<p>Al confirmar, se registrará automáticamente la asistencia de todos los lugares asignados.</p>
+<button id="btn" onclick="confirmar()">Confirmar asistencia</button>`;
+}
+
+async function confirmar(){
+const btn=document.getElementById("btn");
+btn.disabled=true;
+btn.textContent="Confirmando...";
+
+const {error}=await client
+.from("INVITADOS")
+.update({CONFIRMA:true,ASISTENTES:cupos})
+.eq("NOMBRE",nombreActual);
+
+const r=document.getElementById("resultado");
+
+if(error){
+r.innerHTML='<p class="err">Ocurrió un error al guardar la confirmación.</p>';
+return;
+}
+
+r.innerHTML=`
+<h2 class="ok">🎉 ¡Gracias por confirmar!</h2>
+<p>Tu asistencia quedó registrada correctamente.</p>
+<p>Nos llena de alegría compartir contigo este momento tan especial.</p>
+<p><strong>Con cariño,<br>María José 👑</strong></p>`;
+}
+</script>
+</body>
+</html>
